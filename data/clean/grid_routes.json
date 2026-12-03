@@ -1,0 +1,56 @@
+[
+  {
+    "route_id": "A",
+    "route_name": "A",
+    "direction": "0",
+    "stops": [
+      "G00",
+      "G01",
+      "G02",
+      "G03"
+    ],
+    "segment_minutes": [
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "route_id": "B",
+    "route_name": "B",
+    "direction": "0",
+    "stops": [
+      "G00",
+      "G10",
+      "G20",
+      "G30"
+    ],
+    "segment_minutes": [
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "route_id": "C",
+    "route_name": "C",
+    "direction": "0",
+    "stops": [
+      "G30",
+      "G31",
+      "G32",
+      "G33",
+      "G23",
+      "G13",
+      "G03"
+    ],
+    "segment_minutes": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
+  }
+]
