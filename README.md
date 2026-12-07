@@ -1,10 +1,8 @@
 # CSC 370 - Machine Reasoning
 ## Final Project: Improved Bus Network for CLT
-An optimizer that decides where to add or move bus stops in Charlotte's CATS bus network.
+An optimizer that decides where to add or move bus stops in Charlotte's CATS bus network without needing to add more buses.
 
-A genetic algorithm (GA) evolves sets of routes and stops. Each candidate network is scored by simulating rider trips with Uniform Cost Search (UCS) and A* search, which we also compare by nodes expanded and runtime. The graph uses stops as nodes and bus segments as edges, weighted by scheduled travel times from the CATS GTFS feed. Riders can transfer at shared stops.
-
-We first test on a small grid city, then run on real Charlotte data.
+A genetic algorithm (GA) evolves sets of routes and stops. Each candidate network is scored by simulating rider trips with Uniform Cost Search (UCS) and A* search, which we also compare by nodes expanded and runtime. The graph uses stops as nodes and bus segments as edges, weighted by scheduled travel times from the CATS GTFS feed. Riders can transfer at shared stops. To ensure correctness, we initially test on a small grid city, then run on real Charlotte data.
 
 Contributors: Tommy Pham and Tania Umurerwa
 
