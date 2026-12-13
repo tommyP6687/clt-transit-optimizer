@@ -362,3 +362,5 @@ def astar(graph, origin, dest):
     #case where the A* doesn't get to the destination(just like in ucs): 
     runtime = time.time() - start_time
     return None, [], expanded, runtime
+
+#end of UCS and A* search 
