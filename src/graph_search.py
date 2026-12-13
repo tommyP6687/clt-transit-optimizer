@@ -109,8 +109,29 @@ An edge is a hop essentially.
 Stops are the nodes. 
 """
 
+#--Walking between nearby stops:
+WALK_KM = 0.15          #riders can walk between stops this close together (about 2 minutes), e.g. to cross the street and change buses
+WALK_SPEED = 5 / 60     #walking speed in km/min (5 km/h)
+
+def find_walks(coords):
+    #returns every pair of stops close enough to walk between, as stop_id --> list of (other stop, walking minutes)
+    walks = {}
+    stops = sorted(coords, key=lambda s: coords[s][0])   #sorted by latitude, so we only compare stops close together
+    for i in range(len(stops)):
+        a = stops[i]
+        for j in range(i + 1, len(stops)):
+            b = stops[j]
+            if (coords[b][0] - coords[a][0]) * 111 > WALK_KM:   #1 degree of latitude is about 111 km, so the rest are all too far
+                break
+            km = haversine_km(coords[a][0], coords[a][1], coords[b][0], coords[b][1])
+            if km <= WALK_KM:
+                walks.setdefault(a, []).append((b, km / WALK_SPEED))
+                walks.setdefault(b, []).append((a, km / WALK_SPEED))
+    return walks
+
+
 class Graph: 
-    def __init__(self, routes, coords): 
+    def __init__(self, routes, coords, walks=None):   #walks comes from find_walks(). without it, riders can only change buses at the same stop
 
         #Initialize essential parts of the graph: 
         self.adj = {}      #This is the graph itself, but stored as a dictionary. The adj means this graph's adjacency list  i.e. it lists which stops are direclty connected to each stop 
@@ -162,6 +183,12 @@ class Graph:
                 #update the max_speed value if we find a larger hop speed
                 if speed > self.max_speed:
                     self.max_speed = speed    
+
+        #add the walks between nearby stops as edges too (only between stops that have buses)
+        for a in (walks or {}):
+            for b, t in walks[a]:
+                if a in self.adj and b in self.adj:
+                    self.adj[a].append((b, t, "walk"))
 
 
 
@@ -248,7 +275,7 @@ def ucs(graph, origin, dest):   #parameters: the bus network, where the rider is
 
             #if the route changes i.e. the edge we're exploring took us to a different route i.e. this edge we're currently exploring has a new route, 
             #then we must account for the transfer penalty since it means the rider had to switch bus stops and got extra waiting time. 
-            if current_route != None and next_route != current_route: 
+            if current_route != None and next_route != current_route and next_route != "walk":   #(no wait to start walking, only to board the next bus) 
                 new_minutes = new_minutes + TRANSFER_PENALTY
 
 
@@ -350,7 +377,7 @@ def astar(graph, origin, dest):
             new_minutes = minutes_so_far + hop_minutes
 
             #account for bus transfers and add the transfer penalty like in ucs:
-            if current_route != None and next_route != current_route:
+            if current_route != None and next_route != current_route and next_route != "walk":   #(no wait to start walking, only to board the next bus)
                 new_minutes = new_minutes + TRANSFER_PENALTY
 
 

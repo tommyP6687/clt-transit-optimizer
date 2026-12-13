@@ -39,7 +39,14 @@ grid_routes = [
      "stops": ["G30", "G31", "G32", "G33", "G23", "G13", "G03"], "segment_minutes": [3, 3, 3, 3, 3, 3]},
 ]
 
+# add the return direction of each route (same stops backwards), so riders can travel both ways
+for route in list(grid_routes):
+    grid_routes.append({
+        "route_id": route["route_id"], "route_name": route["route_name"], "direction": "1",
+        "stops": route["stops"][::-1], "segment_minutes": route["segment_minutes"][::-1],
+    })
+
 # save routes in the same format as data/clean/routes.json
 with open("data/clean/grid_routes.json", "w") as f:
     json.dump(grid_routes, f, indent=2)
-print("grid city saved:", len(grid), "stops,", len(grid_routes), "routes")
+print("grid city saved:", len(grid), "stops,", len(grid_routes), "route-directions")

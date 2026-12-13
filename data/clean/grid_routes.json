@@ -52,5 +52,59 @@
       3,
       3
     ]
+  },
+  {
+    "route_id": "A",
+    "route_name": "A",
+    "direction": "1",
+    "stops": [
+      "G03",
+      "G02",
+      "G01",
+      "G00"
+    ],
+    "segment_minutes": [
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "route_id": "B",
+    "route_name": "B",
+    "direction": "1",
+    "stops": [
+      "G30",
+      "G20",
+      "G10",
+      "G00"
+    ],
+    "segment_minutes": [
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "route_id": "C",
+    "route_name": "C",
+    "direction": "1",
+    "stops": [
+      "G03",
+      "G13",
+      "G23",
+      "G33",
+      "G32",
+      "G31",
+      "G30"
+    ],
+    "segment_minutes": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
   }
 ]

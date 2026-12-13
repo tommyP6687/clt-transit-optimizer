@@ -10,7 +10,7 @@ import time
 import pandas as pd
 
 from demand import sample_trips
-from graph_search import load_stops, load_routes, Graph, ucs
+from graph_search import load_stops, load_routes, Graph, ucs, find_walks
 
 
 TIME_LIMIT = 60.0   #a rider counts as "served" if their trip takes this many minutes or less
@@ -37,7 +37,7 @@ def buses_needed(network):
     return total
 
 
-def evaluate(network, trips, coords):
+def evaluate(network, trips, coords, walks=None):
     """
     Runs every trip through the network and returns a dictionary with:
       avg_minutes: average trip time of the trips that have a bus path (None if there are none)
@@ -45,9 +45,9 @@ def evaluate(network, trips, coords):
       no_path:     how many trips can't be made by bus at all
       total:       how many trips we tried
       buses:       how many buses the network needs
-    coords is the dictionary from load_stops().
+    coords is the dictionary from load_stops(), and walks is the one from find_walks().
     """
-    graph = Graph(network, coords)
+    graph = Graph(network, coords, walks)
     times = []
     served = 0
 
@@ -84,8 +84,10 @@ if __name__ == "__main__":
         network = load_routes(routes_path)
         trips = sample_trips(300, stops_df=pd.read_csv(stops_path, dtype={"stop_id": str}))
 
+        walks = find_walks(coords)
+
         start_time = time.perf_counter()
-        score = evaluate(network, trips, coords)
+        score = evaluate(network, trips, coords, walks)
         seconds = time.perf_counter() - start_time
 
         print()

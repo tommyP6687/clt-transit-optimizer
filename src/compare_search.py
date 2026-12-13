@@ -15,7 +15,7 @@ import os
 import pandas as pd
 
 from demand import sample_trips
-from graph_search import load_stops, load_routes, Graph, ucs, astar
+from graph_search import load_stops, load_routes, Graph, ucs, astar, find_walks
 
 
 N_TRIPS = 300   #how many rider trips to ask for on each map (trips that start and end at the same stop get dropped)
@@ -35,7 +35,7 @@ def compare(name, stops_path, routes_path):
 
     coords = load_stops(stops_path)
     routes = load_routes(routes_path)
-    graph = Graph(routes, coords)
+    graph = Graph(routes, coords, find_walks(coords))
     stops = graph.stops()
 
     print()
