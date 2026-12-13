@@ -26,15 +26,18 @@ def demand_at(lat, lon, radius_m=400):
     return int(bg["POPULATION"].values[d <= radius_m].sum())
 
 
-def sample_trips(n, seed=370):
+def sample_trips(n, seed=370, stops_df=None):
     """
     Pick n rider trips. Origins are weighted by Avg_Board, destinations by Avg_Alight,
-    so busier stops appear more. Same seed = same trips every run
+    so busier stops appear more. Same seed = same trips every run.
+    Uses the Charlotte stops unless another stops table is given (e.g. the grid city)
     """
+    if stops_df is None:
+        stops_df = stops
     rng = np.random.default_rng(seed)
-    ids = stops["stop_id"].values
-    board = stops["Avg_Board"].values + 0.01   # tiny bump so 0-ridership stops can still be picked
-    alight = stops["Avg_Alight"].values + 0.01
+    ids = stops_df["stop_id"].values
+    board = stops_df["Avg_Board"].values + 0.01   # tiny bump so 0-ridership stops can still be picked
+    alight = stops_df["Avg_Alight"].values + 0.01
     origins = rng.choice(ids, size=n, p=board / board.sum())
     dests = rng.choice(ids, size=n, p=alight / alight.sum())
     # drop trips that start and end at the same stop

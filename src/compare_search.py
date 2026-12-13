@@ -1,8 +1,8 @@
 """
-compare_search.py: runs UCS and A* on the same random trips and compares them.
+compare_search.py: runs UCS and A* on the same rider trips and compares them.
 
 For each map, it:
-  1) picks random origin and destination stops
+  1) gets rider trips from sample_trips() (busier stops are picked more often)
   2) runs ucs() and astar() on each trip
   3) checks they report the same trip minutes (if not --> bug)
   4) prints the average nodes expanded and runtime for each
@@ -11,13 +11,14 @@ For each map, it:
 
 import csv
 import os
-import random
 
+import pandas as pd
+
+from demand import sample_trips
 from graph_search import load_stops, load_routes, Graph, ucs, astar
 
 
-N_TRIPS = 300   #how many random trips to test on each map
-SEED = 370      #same seed -> same trips every run
+N_TRIPS = 300   #how many rider trips to ask for on each map (trips that start and end at the same stop get dropped)
 
 #(name, stops file, routes file) for each map we want to test
 MAPS = [
@@ -42,14 +43,14 @@ def compare(name, stops_path, routes_path):
     print("stops with buses:", len(stops), "| route-directions:", len(routes))
     print("fastest bus hop: %.1f km/h (A* assumes every bus could go this fast)" % (graph.max_speed * 60))
 
-    rng = random.Random(SEED)
+    #same seed inside sample_trips -> same trips every run
+    trips = sample_trips(N_TRIPS, stops_df=pd.read_csv(stops_path, dtype={"stop_id": str}))
+
     rows = []          #one row per trip, saved to the CSV
     mismatches = 0     #trips where UCS and A* disagree on the minutes
     no_trip = 0        #trips where no bus path exists
 
-    for i in range(N_TRIPS):
-        origin, dest = rng.sample(stops, 2)   #2 different stops
-
+    for origin, dest in trips:
         u_minutes, u_path, u_expanded, u_runtime = ucs(graph, origin, dest)
         a_minutes, a_path, a_expanded, a_runtime = astar(graph, origin, dest)
 
