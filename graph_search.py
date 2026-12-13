@@ -267,3 +267,98 @@ def ucs(graph, origin, dest):   #parameters: the bus network, where the rider is
     #we actually explored them even though they didn't reach the destination. We also return the runtime for the whole search, despite it being unsuccessful in reaching the destination. 
     runtime = time.time() - start_time
     return None, [], expanded, runtime
+
+
+
+"""
+A* Logic:
+The estimated minutes left to reach the destination is our A*'s heuristic.
+- g(n) = minutes traveled so far.
+- h(n) = estimated minutes left until we reach the destination (the heuristic)
+- f(n) = g(n) + h(n) --> The priority value the frontier will sort the queue by.
+
+We get the estimated minutes left by using the distance from the current stop to the destination stop,
+and dividing it by the max_speed we got from the graph class.
+
+Recall: max_speed is the fastest speed a bus could possibly have in the whole bus network. It's the upper bound. 
+"""
+
+#--Start by creating a function to calculate the estimated minutes left (uses the distance)
+# The estimated minutes left to reach the destination is our A*'s heuristic.
+
+def estimate_minutes_left(graph, stop, dest): 
+    # start by calculating the straight-line distance from the stop to the destination, in km: 
+    lat1, lon1 = graph.coords[stop]  #get the coordinates of the current stop
+    lat2, lon2 = graph.coords[dest]  #get the coordinates of the destination stop 
+
+    #find the distance between the two stops: 
+    distance = haversine_km(lat1, lon1, lat2, lon2)
+
+    #calculate the fastest possible time (estimated time to reach the destination, based on the distance calculated above)
+    #returns the value in minutes. 
+    return distance / graph.max_speed  
+
+
+
+#-- Now, we can define the astar function:  its similar to UCS, with a few differences
+def astar(graph, origin, dest): 
+    start_time = time.time()
+
+    frontier = []
+    counter = 0
+
+    minutes_so_far = 0.0       #this is the total time the rider has traveled so far OR total time the rider has spent getting from the origin to the current stop (inlcuding the 5minute transfer time). 
+                                   #When a rider reaches their destination, minutes_so_far reflects the trip time. This is what UCS returns. 
+    current_route = None       #None because the rider is not on any bus yet.
+    path_so_far = [origin]     #i.e. the trip so far is just the starting stop (where the rider is currently).
+                                   #the path_so_far is a list of the stops the rider has gone to so far.
+    
+
+    #priority value i.e. f(n) since the A* needs this value while going through the search 
+    priority_value = minutes_so_far + estimate_minutes_left(graph, origin, dest) #i.e. f(n) = g(n) + h(n)
+
+    #then initialize the first entry tuple:
+    first_entry = (priority_value, counter, minutes_so_far, origin, current_route, path_so_far)
+    heapq.heappush(frontier, first_entry)
+
+    visited = set()
+    expanded = 0
+
+    while len(frontier) > 0: 
+        #pop the values from the frontier:
+        priority_value, count, minutes_so_far, stop, current_route, path_so_far = heapq.heappop(frontier)
+
+        if (stop, current_route) in visited:
+            continue
+        visited.add((stop, current_route))
+        expanded = expanded + 1
+
+        #check if we reached the destination then return minutes, path, nbr of nodes expanded, and the runtime
+        if stop == dest:
+            runtime = time.time() - start_time
+            return minutes_so_far, path_so_far, expanded, runtime
+
+
+        #if not the destination, then keep exploring the edges of that current stop
+        for edge in graph.adj[stop]:
+            next_stop   = edge[0]
+            hop_minutes = edge[1]
+            next_route  = edge[2]
+
+            new_minutes = minutes_so_far + hop_minutes
+
+            #account for bus transfers and add the transfer penalty like in ucs:
+            if current_route != None and next_route != current_route:
+                new_minutes = new_minutes + TRANSFER_PENALTY
+
+
+            if (next_stop, next_route) not in visited: 
+                counter = counter + 1
+                new_path = path_so_far + [next_stop]
+                new_priority_value = new_minutes + estimate_minutes_left(graph, next_stop, dest) #computing estimated minutes left for the neighbor stop we're about to add.
+                new_entry = (new_priority_value, counter, new_minutes, next_stop, next_route, new_path)
+                heapq.heappush(frontier, new_entry)
+
+    #case where the A* doesn't get to the destination(just like in ucs): 
+    runtime = time.time() - start_time
+    return None, [], expanded, runtime
