@@ -6,7 +6,6 @@ import json
 import math          #for math operators needed to calculate the distance formula. 
 import time          #will be used to measure the runtime for A* vs UCS when we need to compare the two. 
 
-
 #--Initialize some variables
 TRANSFER_PENALTY = 5.0   #this is for how long you wait when you switch buses i.e. extra wait added each time a rider switches buses(transfer).
 MIN_EDGE_MINUTES = 0.5   # the GTFS data was rounded to whole minutes, so a "0" hop really took 0-1 minutes.
@@ -14,8 +13,6 @@ MIN_EDGE_MINUTES = 0.5   # the GTFS data was rounded to whole minutes, so a "0" 
 #so, having 0 minutes as hop times creates a few issues: 1.) trips would look too fast, 2.) A* would break since we need to calculate distance/time (speed) to know
 #how fast a bus travels.
 #So, we use a safe midpoint between 0-1 for hop times = 0 in our Charlotte data. 
-
-
 
 
 #--Read the stops.csv file: 
@@ -50,8 +47,6 @@ def load_routes(path):
 
     #you can look up elements of a route, by the index in the list e.g. route[0] returns the dictionary of the first route in the list. 
     #the dictionary contains elements of a single route i.e. the route's ID, the direction, the stops, and segment_minutes. 
-
-
 
 
 """
@@ -198,8 +193,14 @@ The UCS finds the fastest trip by always exploing the stop you can reach the soo
 """
 
 def ucs(graph, origin, dest):   #parameters: the bus network, where the rider is coming from, and where the rider is going. 
-    start_time = time.time()    #this will come in handy when calcualting the runtime of UCS.
+    start_time = time.perf_counter()    #this will come in handy when calcualting the runtime of UCS.
                                 #it basically works like a stopwatch i.e. once we start the search, we note the current time when we started.
+
+    #if the origin has no buses leaving it, there's nothing to search
+    #(also covers a stop that isn't in the graph at all, which would crash graph.adj[stop])
+    if origin != dest and origin not in graph.adj:
+        runtime = time.perf_counter() - start_time
+        return None, [], 0, runtime
 
     frontier = []     #priority queue of what we've found but haven't explored yet. 
     counter = 0       #a tie-breaker for when we have two entries that have the same minutes (hop minutes). 
@@ -233,7 +234,7 @@ def ucs(graph, origin, dest):   #parameters: the bus network, where the rider is
 
         #Check if we reached the destination:
         if stop == dest: 
-            runtime = time.time() - start_time  #calculate runtime
+            runtime = time.perf_counter() - start_time  #calculate runtime
             return minutes_so_far, path_so_far, expanded, runtime 
 
 
@@ -265,5 +266,89 @@ def ucs(graph, origin, dest):   #parameters: the bus network, where the rider is
     #this part accounts for the destination is never reached, after exploring all possibilities (mainly because some stops don't have connecting routes between them). 
     #In other words, every possibility was explored and none reached the destination, so no trip exists: we return None for the time but still report the nodes expanded since
     #we actually explored them even though they didn't reach the destination. We also return the runtime for the whole search, despite it being unsuccessful in reaching the destination. 
-    runtime = time.time() - start_time
+    runtime = time.perf_counter() - start_time
+    return None, [], expanded, runtime
+
+"""
+Developing the A* logic:
+
+A* is similar to UCS (1 difference). UCS sorts the frontier by minutes_so_far only.
+A* sorts it by minutes_so_far + a guess (heuristic) of how many minutes are left to reach the destination.
+
+h = straight-line distance to the destination/the fastest any bus moves (graph.max_speed).
+No real trip can beat a bus driving in a straight line at top speed with no transfers,
+so h never overshoots the real time left. Because of that, A* still finds the fastest trip,
+but it skips stops that point away from the destination, so it explores fewer nodes than UCS.
+"""
+def heuristic(graph, stop, dest):
+    #the lowest number of minutes it could possibly take to get from stop to dest.
+    if graph.max_speed == 0:   #only happens if every hop has 0 distance. avoid dividing by 0, and h = 0 turns A* back into UCS.
+        return 0.0
+    lat1, lon1 = graph.coords[stop]
+    lat2, lon2 = graph.coords[dest]
+    distance = haversine_km(lat1, lon1, lat2, lon2)   #km
+    return distance / graph.max_speed                 #km / (km per min) = minutes
+
+
+def astar(graph, origin, dest):   #same parameters as ucs()
+    start_time = time.perf_counter()   #stopwatch, same idea as in ucs()
+
+    #if the origin has no buses leaving it, there's nothing to search
+    #(also covers a stop that isn't in the graph at all, which would crash graph.adj[stop])
+    if origin != dest and origin not in graph.adj:
+        runtime = time.perf_counter() - start_time
+        return None, [], 0, runtime
+
+    frontier = []
+    counter = 0   #tie-breaker, same as in ucs()
+
+    minutes_so_far = 0.0
+    current_route = None
+    path_so_far = [origin]
+
+    #the only new part: each entry now starts with a priority = minutes so far + the heuristic guess.
+    #heapq pops the entry with the smallest priority first.
+    priority = minutes_so_far + heuristic(graph, origin, dest)
+    first_entry = (priority, counter, minutes_so_far, origin, current_route, path_so_far)
+    heapq.heappush(frontier, first_entry)
+
+    visited = set()   #the (stop, route) pairs we've already explored
+    expanded = 0      #how many (stop, route) pairs we've explored, to compare with UCS
+    guesses = {}      #saves h for each stop so we only run the haversine math once per stop
+
+    while len(frontier) > 0:
+        #we pop by priority, but we still keep track of the real minutes_so_far separately
+        priority, count, minutes_so_far, stop, current_route, path_so_far = heapq.heappop(frontier)
+
+        if (stop, current_route) in visited:
+            continue
+        visited.add((stop, current_route))
+        expanded = expanded + 1
+
+        if stop == dest:
+            runtime = time.perf_counter() - start_time
+            return minutes_so_far, path_so_far, expanded, runtime   #the real trip time, not the priority
+
+        for edge in graph.adj[stop]:
+            next_stop = edge[0]
+            hop_minutes = edge[1]
+            next_route = edge[2]
+
+            new_minutes = minutes_so_far + hop_minutes
+
+            #same transfer penalty as ucs()
+            if current_route != None and next_route != current_route:
+                new_minutes = new_minutes + TRANSFER_PENALTY
+
+            if (next_stop, next_route) not in visited:
+                counter = counter + 1
+                new_path = path_so_far + [next_stop]
+                if next_stop not in guesses:
+                    guesses[next_stop] = heuristic(graph, next_stop, dest)
+                new_priority = new_minutes + guesses[next_stop]   #real minutes + guess of minutes left
+                new_entry = (new_priority, counter, new_minutes, next_stop, next_route, new_path)
+                heapq.heappush(frontier, new_entry)
+
+    #no trip exists, same as ucs()
+    runtime = time.perf_counter() - start_time
     return None, [], expanded, runtime
