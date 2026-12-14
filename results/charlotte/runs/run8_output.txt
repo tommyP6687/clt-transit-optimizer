@@ -1,0 +1,14 @@
+experiment, run 8: 25 generations, 500/500 train/test trips, population 50
+Fitness: 0.5303 (first generation) -> 0.5202 (last generation)
+Train riders served: 384 -> 389 of 500
+Train average trip time: 45.7 -> 45.4 min
+Test riders served: 403 -> 404 of 500
+Test average trip time: 42.2 -> 42.0 min
+Buses needed: 179 -> 177
+-----same trips comparison-----
+Train: served 384 -> 389 of 500, no bus path 0 -> 3, average time (same trips) 45.47 -> 45.35 min
+Test: served 403 -> 404 of 500, no bus path 0 -> 2, average time (same trips) 42.16 -> 42.02 min
+Shared test (300): served 242 -> 242 of 300, no bus path 0 -> 2, average time (same trips) 41.93 -> 41.82 min
+Fitness: 0.530323 -> 0.520179, converged at generation 6
+Run time: 2199.9 s (4 cores)
+saved results/exp_best_gen25_train500_pop50_run8.json and results/exp_fitness_gen25_train500_pop50_run8.csv

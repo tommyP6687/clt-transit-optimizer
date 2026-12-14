@@ -1,0 +1,16 @@
+Job started: Sun Dec 13 17:19:16 EST 2026
+experiment, run 1: 25 generations, 600/400 train/test trips, population 100
+Fitness: 0.5261 (first generation) -> 0.5038 (last generation)
+Train riders served: 464 -> 475 of 600
+Train average trip time: 45.4 -> 44.7 min
+Test riders served: 323 -> 327 of 400
+Test average trip time: 41.9 -> 41.2 min
+Buses needed: 179 -> 175
+-----same trips comparison-----
+Train: served 464 -> 475 of 600, no bus path 0 -> 2, average time (same trips) 45.24 -> 44.74 min
+Test: served 323 -> 327 of 400, no bus path 0 -> 1, average time (same trips) 41.80 -> 41.22 min
+Shared test (300): served 242 -> 245 of 300, no bus path 0 -> 1, average time (same trips) 41.99 -> 41.33 min
+Fitness: 0.526058 -> 0.503814, converged at generation 18
+Run time: 5352.2 s (4 cores)
+saved results/exp_best_gen25_train600_pop100_run1.json and results/exp_fitness_gen25_train600_pop100_run1.csv
+Job finished: Sun Dec 13 18:48:40 EST 2026
