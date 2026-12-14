@@ -17,7 +17,7 @@ NEW_COLOR = "#eb6834"   # stops that were added to a route
 
 def plot_fitness(city):
     """Draws the best fitness at each generation, one line per run"""
-    runs = pd.read_csv(f"results/ga_fitness_{city}.csv", index_col="generation")
+    runs = pd.read_csv(f"results/{city}/ga_fitness_{city}.csv", index_col="generation")
 
     fig, ax = plt.subplots(figsize=(8, 4.8))
     ax.plot(runs.index, runs.values, color=STOP_COLOR, linewidth=2, alpha=0.6)
@@ -29,14 +29,14 @@ def plot_fitness(city):
         ax.spines[side].set_visible(False)
 
     fig.tight_layout()
-    fig.savefig(f"results/ga_fitness_{city}.png", dpi=200)
+    fig.savefig(f"results/{city}/ga_fitness_{city}.png", dpi=200)
     plt.close(fig)
-    print(f"saved results/ga_fitness_{city}.png")
+    print(f"saved results/{city}/ga_fitness_{city}.png")
 
 def plot_map(city):
     """Draws the starting and best networks side by side, highlighting stops added to a route"""
     routes, coords, stops = load_city(city)
-    with open(f"results/ga_best_{city}.json") as f:
+    with open(f"results/{city}/ga_best_{city}.json") as f:
         best = json.load(f)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 6.5), sharex=True, sharey=True)
@@ -75,14 +75,14 @@ def plot_map(city):
     fig.legend(legend.values(), legend.keys(), loc="lower center", ncol=3, frameon=False, fontsize=11)
     fig.suptitle(f"Bus network before and after the GA ({city})", fontsize=15)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
-    fig.savefig(f"results/ga_map_{city}.png", dpi=200)
+    fig.savefig(f"results/{city}/ga_map_{city}.png", dpi=200)
     plt.close(fig)
-    print(f"saved results/ga_map_{city}.png")
+    print(f"saved results/{city}/ga_map_{city}.png")
 
 if __name__ == '__main__':
     for city in ['grid', 'charlotte']:
         # skip a city that ga.py hasn't finished yet
-        if not os.path.exists(f"results/ga_best_{city}.json"):
+        if not os.path.exists(f"results/{city}/ga_best_{city}.json"):
             print(f"skipping {city} (run ga.py first)")
             continue
         plot_fitness(city)

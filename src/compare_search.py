@@ -6,7 +6,7 @@ For each map, it:
   2) runs ucs() and astar() on each trip
   3) checks they report the same trip minutes (if not --> bug)
   4) prints the average nodes expanded and runtime for each
-  5) saves every trip's numbers to results/search_compare_<map>.csv
+  5) saves every trip's numbers to results/search/search_compare_<map>.csv
 """
 
 import csv
@@ -95,8 +95,8 @@ def compare(name, stops_path, routes_path):
                   (100 * (astar_ms / ucs_ms - 1)))
 
     #save every trip so we can make the bar chart later
-    os.makedirs("results", exist_ok=True)
-    out_path = "results/search_compare_" + name + ".csv"
+    os.makedirs("results/search", exist_ok=True)
+    out_path = "results/search/search_compare_" + name + ".csv"
     file = open(out_path, "w", newline="")
     writer = csv.writer(file)
     writer.writerow(["origin", "dest", "ucs_minutes", "astar_minutes",
